@@ -66,5 +66,3 @@ The main source file is written in embedded C and uses the LPC21xx device header
 - lcd_cmd
 - lcd_string
 The project needs the matching header.h, function implementations, and board startup/configuration files before it can be built.
-
-#  The software tracks the commanded bulb and fan states. It does not detect whether the triac or appliance physically switched successfully.
