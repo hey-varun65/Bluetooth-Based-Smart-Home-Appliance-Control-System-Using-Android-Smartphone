@@ -1,0 +1,131 @@
+#include <lpc21xx.h>
+#include "header.h"
+#define LED1 (1 << 17)
+#define LED2 (1 << 18)
+#define MODE (1 << 19)
+#define SW1 ((IOPIN0 >> 14) & 1)
+#define SW2 ((IOPIN0 >> 15) & 1)
+#define SW3 ((IOPIN0 >> 16) & 1)
+#define RDR (1 << 0)
+int main()
+{
+        unsigned char temp;
+        unsigned int mode=0,l1=0,l2=0;
+        uart0_init(9600);
+        lcd_init();
+        IODIR0=LED1 | LED2 | MODE;
+        IOSET0=LED1 | LED2 | MODE;
+        lcd_string("BLUETOOTH MODE");
+        lcd_cmd(0xC0);
+        lcd_string("L1:OFF L2:OFF");
+        uart0_tx_string("\r\nDefault: BLUETOOTH MODE");
+        uart0_tx_string("\r\na. LED1 ON");
+        uart0_tx_string("\r\nb. LED1 OFF");
+        uart0_tx_string("\r\nc. LED2 ON");
+        uart0_tx_string("\r\nd. LED2 OFF");
+        uart0_tx_string("\r\nSW3 changes mode:\r\n");
+        while (1)
+        {
+                if (SW3 == 0)
+                {
+                        mode = !mode;
+                        while (SW3 == 0);
+                        lcd_cmd(0x01);
+                        if (mode == 1)
+                        {
+																IOCLR0=MODE;
+                                lcd_string("MANUAL MODE");
+                                uart0_tx_string("\r\nMANUAL MODE");
+                                uart0_tx_string("\r\nSW1 controls LED1");
+                                uart0_tx_string("\r\nSW2 controls LED2\r\n");
+                        }
+                        else
+                        {
+																IOSET0=MODE;
+                                lcd_string("BLUETOOTH MODE");
+                                uart0_tx_string("\r\nBLUETOOTH MODE");
+                                uart0_tx_string("\r\na. LED1 ON");
+                                uart0_tx_string("\r\nb. LED1 OFF");
+                                uart0_tx_string("\r\nc. LED2 ON");
+                                uart0_tx_string("\r\nd. LED2 OFF\r\n");
+                        }
+                }
+                if (mode == 1)
+                {
+                        if (SW1 == 0)
+                        {
+                                l1 = !l1;
+                                while (SW1 == 0);
+                                if (l1)
+                                {
+                                        IOCLR0 = LED1;
+                                        uart0_tx_string("\r\nMANUAL: LED1 ON\r\n");
+                                }
+                                else
+                                {
+                                        IOSET0 = LED1;
+                                        uart0_tx_string("\r\nMANUAL: LED1 OFF\r\n");
+                                }
+                        }
+                        if (SW2 == 0)
+                        {
+                                l2 = !l2;
+                                while (SW2 == 0);
+                                if (l2)
+                                {
+                                        IOCLR0 = LED2;
+                                        uart0_tx_string("\r\nMANUAL: LED2 ON\r\n");
+                                }
+                                else
+                                {
+                                        IOSET0 = LED2;
+                                        uart0_tx_string("\r\nMANUAL: LED2 OFF\r\n");
+                                }
+                        }
+                }
+                else
+                {
+                        if (U0LSR & RDR)
+                        {
+                                temp = uart0_rx();
+                                if (temp != '\r' && temp != '\n')
+                                {
+                                        uart0_tx(temp);
+                                        switch (temp)
+                                        {
+                                                case 'a':
+                                                        IOCLR0 = LED1;
+                                                        l1 = 1;
+                                                        uart0_tx_string("\r\nLED1 ON\r\n");
+                                                        break;
+                                                case 'b':
+                                                        IOSET0 = LED1;
+                                                        l1 = 0;
+                                                        uart0_tx_string("\r\nLED1 OFF\r\n");
+                                                        break;
+                                                case 'c':
+                                                        IOCLR0 = LED2;
+                                                        l2 = 1;
+                                                        uart0_tx_string("\r\nLED2 ON\r\n");
+                                                        break;
+                                                case 'd':
+                                                        IOSET0 = LED2;
+                                                        l2 = 0;
+                                                        uart0_tx_string("\r\nLED2 OFF\r\n");
+                                                        break;
+                                                default:
+                                                        uart0_tx_string("\r\nINVALID COMMAND\r\n");
+                                                        break;
+                                        }
+                                }
+                        }
+                }
+                lcd_cmd(0xc0);
+                lcd_string("L1:");
+                lcd_string(l1 ? "ON " : "OFF");
+                lcd_string(" L2:");
+                lcd_string(l2 ? "ON " : "OFF");
+                lcd_string(" ");
+        }
+}
+
